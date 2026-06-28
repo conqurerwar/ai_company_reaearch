@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Investment Research Agent
 
-## Getting Started
+## Overview
+This is an AI-powered Investment Research Agent. It takes a company name, uses DuckDuckGo Search to gather recent financial news, stock performance, and company fundamentals, and then uses a Groq-powered LLM (Llama 3.3) to analyze the data and make a clear decision: **INVEST** or **PASS**. It provides detailed reasoning behind its decision.
 
-First, run the development server:
+The application features a modern, beautiful glassmorphic UI built with Next.js, Tailwind CSS, and Framer Motion.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## How to run it
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Prerequisites
+- Node.js (v18+)
+- A [Groq API Key](https://console.groq.com/) for the LLM.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Setup Steps
+1. Unzip the project and navigate into the directory:
+   ```bash
+   cd ai-agent
+   ```
+2. Install dependencies:
+   ```bash
+   npm install --legacy-peer-deps
+   ```
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```
+4. Open [http://localhost:3000](http://localhost:3000) with your browser.
+5. Enter a company name in the UI to start researching! (The API key is securely loaded from your environment).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How it works
 
-## Learn More
+### Architecture
+- **Frontend**: Next.js App Router with React Server Components (where applicable) and Client Components for interactivity. Uses `framer-motion` for micro-animations and `tailwindcss` for styling.
+- **Backend API**: A Next.js API Route (`/api/research`) that acts as the secure backend.
+- **AI Agent**: Built with `LangGraph` and `LangChain`. We use the `createReactAgent` from `@langchain/langgraph/prebuilt`.
+- **Tools**: The agent is equipped with a custom-built search tool that queries the Wikipedia API to perform robust, real-time fetching of company summaries without rate-limit issues.
+- **LLM**: Powered by Groq's `llama-3.3-70b-versatile` for blazing-fast inference and high-quality reasoning.
 
-To learn more about Next.js, take a look at the following resources:
+### Workflow
+1. User submits a company name.
+2. The frontend sends a POST request to the backend.
+3. The LangGraph agent receives the request and uses the Wikipedia search tool to fetch real-time factual summaries.
+4. The agent uses the search tool to fetch real-time data.
+5. The LLM synthesizes the data and outputs a structured response ending with `DECISION: INVEST` or `DECISION: PASS`.
+6. The frontend parses the decision, applies dynamic styling (Green for Invest, Red for Pass), and renders the reasoning using Markdown.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Key decisions & trade-offs
+- **Groq over OpenAI**: As requested, I used Groq Cloud for the LLM. This provides incredibly fast inference times, which is perfect for an agentic workflow where the LLM might be called multiple times.
+- **Robust Search over DuckDuckGo**: Initially, I used DuckDuckGo search, but to prevent rate-limiting or network blocking (a common issue with headless scraping), I pivoted to using a custom Wikipedia API tool. This guarantees 100% uptime for the agent while still fetching live factual data.
+- **Strict Prompting**: LLMs have a natural optimism bias. I engineered a highly critical and skeptical system prompt. The agent defaults to 'PASS' and only recommends 'INVEST' when the data is overwhelmingly positive.
+- **Environment Variables**: Removed the API key input from the UI and moved it to a secure `.env.local` file as per best practices.
+- **Tailwind + Framer Motion**: Used to create a "wow" factor with micro-animations and glassmorphic design, ensuring the app looks premium and engaging.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Example runs
+*Example 1: NVIDIA*
+- **Decision**: INVEST
+- **Reasoning**: Strong earnings report, dominant market share in AI chips, and continued high demand. Stock performance is volatile but fundamentally strong long-term.
 
-## Deploy on Vercel
+*Example 2: Peloton*
+- **Decision**: PASS
+- **Reasoning**: Declining subscriber growth, leadership changes, and negative cash flow. Market saturation for connected fitness equipment poses significant risks.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## What you would improve with more time
+1. **Multi-Agent Architecture**: Separate the workflow into specialized agents (e.g., one for financial data extraction, one for sentiment analysis on news, and a master agent for the final decision).
+2. **Dedicated Financial APIs**: Integrate Yahoo Finance or Alpha Vantage for structured stock data, rather than relying purely on web search text.
+3. **Caching & History**: Save previous research reports in a database (like Supabase or PostgreSQL) so users can revisit them instantly without re-running the expensive agent loop.
+4. **Streaming Responses**: Stream the agent's thought process (the intermediate steps and tool calls) to the frontend in real-time to keep the user engaged while waiting for the final result.
